@@ -1,0 +1,61 @@
+---
+- name: Установить зависимости оркестратора
+  ansible.builtin.apt:
+    name: "{{ orchestrator_packages }}"
+    state: present
+
+- name: Создать пользователя оркестратора
+  ansible.builtin.user:
+    name: "{{ orchestrator_user }}"
+    shell: /usr/sbin/nologin
+    system: true
+    create_home: false
+
+- name: Создать каталог оркестратора
+  ansible.builtin.file:
+    path: "{{ orchestrator_dir }}"
+    state: directory
+    owner: "{{ orchestrator_user }}"
+    group: "{{ orchestrator_user }}"
+    mode: "0750"
+
+- name: Разместить каркас приложения
+  ansible.builtin.copy:
+    src: app.py
+    dest: "{{ orchestrator_dir }}/app.py"
+    owner: "{{ orchestrator_user }}"
+    group: "{{ orchestrator_user }}"
+    mode: "0640"
+  notify: restart orchestrator
+
+- name: Настроить systemd-юнит
+  ansible.builtin.template:
+    src: orchestrator.service.j2
+    dest: /etc/systemd/system/orchestrator.service
+    mode: "0644"
+  notify: restart orchestrator
+
+- name: Перечитать systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Запустить оркестратор
+  ansible.builtin.systemd:
+    name: orchestrator
+    state: started
+    enabled: true
+
+- name: Дождаться готовности оркестратора
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host }}"
+    port: "{{ orchestrator_port }}"
+    timeout: 180
+
+- name: Проверить эндпоинт здоровья
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ orchestrator_port }}/health"
+    status_code: [200]
+  retries: 10
+  delay: 3
+  register: orch_health
+  until: orch_health.status == 200

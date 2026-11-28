@@ -1,0 +1,5 @@
+---
+docker_packages:
+  - docker.io
+  - python3-docker
+docker_data_root: "{{ data_root }}/docker"

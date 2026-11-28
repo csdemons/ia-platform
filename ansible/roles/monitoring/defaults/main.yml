@@ -1,0 +1,5 @@
+---
+monitoring_dir: /opt/monitoring
+prometheus_retention: 30d
+grafana_admin_user: admin
+grafana_admin_password: "{{ vault_grafana_admin_password | default('CHANGE_ME') }}"

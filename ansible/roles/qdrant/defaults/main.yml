@@ -1,0 +1,18 @@
+---
+qdrant_http_port: 6333
+qdrant_grpc_port: 6334
+qdrant_p2p_port: 6335
+qdrant_data_dir: "{{ data_root }}/qdrant/storage"
+qdrant_config_dir: "{{ data_root }}/qdrant/config"
+qdrant_first: "{{ hostvars[groups['qdrant'][0]].ansible_host }}"
+
+qdrant_collections:
+  - {name: normative, size: 1024, distance: Cosine}
+  - {name: regulations, size: 1024, distance: Cosine}
+  - {name: templates, size: 1024, distance: Cosine}
+
+qdrant_index_fields:
+  - doc_type
+  - effective_date
+  - source_system
+  - classification

@@ -1,0 +1,16 @@
+---
+# Образы для этапа сборки в сети с интернетом.
+# Запуск: ansible-playbook site.yml -e @inventories/prod/vars/images-online.yml
+# После переноса в DMZ используется основной файл group_vars/all.yml (Nexus).
+images:
+  minio: minio/minio:RELEASE.2025-04-22T22-12-26Z
+  qdrant: qdrant/qdrant:v1.13.4
+  clickhouse: clickhouse/clickhouse-server:24.8
+  prometheus: prom/prometheus:v2.55.1
+  alertmanager: prom/alertmanager:v0.27.0
+  grafana: grafana/grafana:11.3.1
+  loki: grafana/loki:3.2.1
+  litellm: ghcr.io/berriai/litellm:main-stable
+  langfuse: langfuse/langfuse:2
+  gitea: gitea/gitea:1.22
+  nginx: nginx:1.27

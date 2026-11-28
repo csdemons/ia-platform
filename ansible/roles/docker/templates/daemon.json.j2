@@ -1,0 +1,12 @@
+{
+  "data-root": "{{ docker_data_root }}",
+  "live-restore": true,
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "{{ docker_log_max_size }}",
+    "max-file": "{{ docker_log_max_file }}"
+  },
+  "default-ulimits": {
+    "nofile": {"Name": "nofile", "Hard": 65536, "Soft": 65536}
+  }
+}

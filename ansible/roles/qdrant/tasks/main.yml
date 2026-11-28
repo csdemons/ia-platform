@@ -1,0 +1,94 @@
+---
+- name: Создать каталоги Qdrant
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ qdrant_data_dir }}"
+    - "{{ qdrant_config_dir }}"
+    - "{{ data_root }}/qdrant/snapshots"
+
+- name: Настроить Qdrant
+  ansible.builtin.template:
+    src: production.yaml.j2
+    dest: "{{ qdrant_config_dir }}/production.yaml"
+    mode: "0644"
+
+- name: Дождаться первого узла перед bootstrap
+  ansible.builtin.wait_for:
+    host: "{{ qdrant_first }}"
+    port: "{{ qdrant_http_port }}"
+    timeout: 300
+  when: qdrant_bootstrap | default(false) | bool
+
+- name: Запустить Qdrant (первый узел)
+  community.docker.docker_container:
+    name: qdrant
+    image: "{{ images.qdrant }}"
+    state: started
+    restart_policy: always
+    network_mode: host
+    volumes:
+      - "{{ qdrant_data_dir }}:/qdrant/storage"
+      - "{{ qdrant_config_dir }}/production.yaml:/qdrant/config/production.yaml"
+  when: not (qdrant_bootstrap | default(false) | bool)
+
+- name: Запустить Qdrant (присоединение к кластеру)
+  community.docker.docker_container:
+    name: qdrant
+    image: "{{ images.qdrant }}"
+    state: started
+    restart_policy: always
+    network_mode: host
+    command: "--bootstrap http://{{ qdrant_first }}:{{ qdrant_p2p_port }}"
+    volumes:
+      - "{{ qdrant_data_dir }}:/qdrant/storage"
+      - "{{ qdrant_config_dir }}/production.yaml:/qdrant/config/production.yaml"
+  when: qdrant_bootstrap | default(false) | bool
+
+- name: Дождаться готовности Qdrant
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host }}"
+    port: "{{ qdrant_http_port }}"
+    timeout: 300
+
+- name: Создать коллекции
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ qdrant_http_port }}/collections/{{ item.name }}"
+    method: PUT
+    body_format: json
+    body:
+      vectors:
+        size: "{{ item.size }}"
+        distance: "{{ item.distance }}"
+      sparse_vectors:
+        text: {}
+    status_code: [200, 409]
+  loop: "{{ qdrant_collections }}"
+  when: inventory_hostname == groups['qdrant'][0]
+
+- name: Создать payload-индексы
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ qdrant_http_port }}/collections/{{ item.0.name }}/index?wait=true"
+    method: PUT
+    body_format: json
+    body:
+      field_name: "{{ item.1 }}"
+      field_schema: "{{ 'datetime' if item.1 == 'effective_date' else 'keyword' }}"
+    status_code: [200, 409]
+  loop: "{{ qdrant_collections | product(qdrant_index_fields) | list }}"
+  when: inventory_hostname == groups['qdrant'][0]
+
+- name: Дождаться формирования кластера из трёх узлов
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ qdrant_http_port }}/cluster"
+    return_content: true
+  register: qdrant_cluster
+  retries: 40
+  delay: 5
+  until: >-
+    qdrant_cluster.status == 200 and
+    (qdrant_cluster.json.result.peers | default({}) | length) >= 3
+  when: inventory_hostname == groups['qdrant'][0]
+  failed_when: false

@@ -1,0 +1,15 @@
+---
+langfuse_port: 3000
+langfuse_dir: /opt/langfuse
+langfuse_secret: "{{ vault_langfuse_secret | default('CHANGE_ME') }}"
+langfuse_salt: "{{ vault_langfuse_salt | default('CHANGE_ME') }}"
+
+langfuse_pg_host: "{{ hostvars[groups['postgres'][0]].ansible_host }}"
+langfuse_pg_password: "{{ vault_postgres_app_password | default('CHANGE_ME') }}"
+langfuse_db_url: "postgresql://ai_app:{{ langfuse_pg_password }}@{{ langfuse_pg_host }}:5432/ai"
+
+langfuse_ch_host: "{{ hostvars[groups['clickhouse'][0]].ansible_host }}"
+langfuse_ch_password: "{{ vault_clickhouse_password | default('CHANGE_ME') }}"
+
+langfuse_redis_host: "{{ hostvars[groups['redis'][0]].ansible_host }}"
+langfuse_redis_password: "{{ vault_redis_password | default('CHANGE_ME') }}"

@@ -1,0 +1,5 @@
+---
+redis_password: "{{ vault_redis_password | default('CHANGE_ME') }}"
+redis_maxmemory: 2gb
+redis_data_dir: "{{ data_root }}/redis"
+redis_port: 6379

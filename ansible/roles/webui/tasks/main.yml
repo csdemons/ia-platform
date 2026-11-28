@@ -1,0 +1,58 @@
+---
+- name: Установить nginx и openssl
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - openssl
+    state: present
+
+- name: Создать каталог сертификатов
+  ansible.builtin.file:
+    path: "{{ webui_cert_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Выпустить самоподписанный сертификат
+  ansible.builtin.command:
+    cmd: >-
+      openssl req -x509 -nodes -newkey rsa:4096 -days 825
+      -keyout {{ webui_cert_dir }}/server.key
+      -out {{ webui_cert_dir }}/server.crt
+      -subj "/CN={{ webui_server_name }}/O=AI Platform"
+  args:
+    creates: "{{ webui_cert_dir }}/server.crt"
+
+- name: Настроить виртуальный хост
+  ansible.builtin.template:
+    src: ai.conf.j2
+    dest: /etc/nginx/sites-available/ai.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: reload nginx
+
+- name: Включить виртуальный хост
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/ai.conf
+    dest: /etc/nginx/sites-enabled/ai.conf
+    state: link
+  notify: reload nginx
+
+- name: Отключить сайт по умолчанию
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: reload nginx
+
+- name: Проверить конфигурацию nginx
+  ansible.builtin.command:
+    cmd: nginx -t
+  changed_when: false
+
+- name: Запустить nginx
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

@@ -1,0 +1,29 @@
+---
+# ШАБЛОН СЕКРЕТОВ.
+# 1. Скопируйте в vault.yml:  cp vault.example.yml vault.yml
+# 2. Замените значения.
+# 3. Зашифруйте:  ansible-vault encrypt vault.yml
+# 4. В defaults ролей остаются заглушки CHANGE_ME — они перекрываются этими значениями.
+
+vault_vcenter_password: "CHANGE_ME"
+
+vault_postgres_app_password: "CHANGE_ME"
+vault_postgres_replication_password: "CHANGE_ME"
+
+vault_minio_root_user: "aiadmin"
+vault_minio_root_password: "CHANGE_ME"
+
+vault_redis_password: "CHANGE_ME"
+
+vault_rabbitmq_admin_password: "CHANGE_ME"
+vault_rabbitmq_app_password: "CHANGE_ME"
+
+vault_litellm_master_key: "sk-CHANGE_ME-000000000000000000000000"
+vault_litellm_salt_key: "CHANGE_ME-SALT"
+
+vault_langfuse_secret: "CHANGE_ME"
+vault_langfuse_salt: "CHANGE_ME"
+vault_langfuse_admin_password: "CHANGE_ME"
+
+vault_grafana_admin_password: "CHANGE_ME"
+vault_gitea_admin_password: "CHANGE_ME"

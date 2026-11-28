@@ -1,0 +1,7 @@
+---
+webui_server_name: "ai.{{ domain }}"
+webui_cert_dir: /etc/nginx/ssl
+webui_orch_host: "{{ hostvars[groups['orchestrator'][0]].ansible_host }}"
+webui_orch_port: 8000
+webui_gateway_host: "{{ hostvars[groups['litellm'][0]].ansible_host }}"
+webui_gateway_port: 4000

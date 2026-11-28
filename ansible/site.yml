@@ -1,0 +1,149 @@
+---
+# Развёртывание сервисов ИИ-платформы по волнам.
+# Запуск целиком:  ansible-playbook site.yml --ask-vault-pass
+# Одна волна:       ansible-playbook site.yml --ask-vault-pass --tags data
+
+- name: "Волна 0: базовая настройка всех узлов"
+  hosts: all:!gpu
+  gather_facts: true
+  tags: [base]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - common
+
+- name: "Волна 0: контейнерный рантайм"
+  hosts: docker_hosts
+  gather_facts: true
+  tags: [runtime]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - docker
+
+- name: "Волна 1: PostgreSQL primary и replica"
+  hosts: postgres
+  gather_facts: true
+  serial: 1
+  tags: [data, postgres]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - postgres
+
+- name: "Волна 1: MinIO"
+  hosts: minio
+  gather_facts: true
+  tags: [data, minio]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - minio
+
+- name: "Волна 1: Redis"
+  hosts: redis
+  gather_facts: true
+  tags: [data, redis]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - redis
+
+- name: "Волна 1: RabbitMQ"
+  hosts: rabbitmq
+  gather_facts: true
+  tags: [data, rabbitmq]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - rabbitmq
+
+- name: "Волна 1: ClickHouse"
+  hosts: clickhouse
+  gather_facts: true
+  tags: [data, clickhouse]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - clickhouse
+
+- name: "Волна 2: Qdrant"
+  hosts: qdrant
+  gather_facts: true
+  tags: [search, qdrant]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - qdrant
+
+- name: "Волна 2: подготовка ingest и OCR"
+  hosts: ingest
+  gather_facts: true
+  tags: [search, ingest]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - ingest
+
+- name: "Волна 4: мониторинг"
+  hosts: monitoring
+  gather_facts: true
+  tags: [ops, monitoring]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - monitoring
+
+- name: "Волна 3: LiteLLM"
+  hosts: litellm
+  gather_facts: true
+  tags: [app, litellm]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - litellm
+
+- name: "Волна 3: Langfuse"
+  hosts: langfuse
+  gather_facts: true
+  tags: [app, langfuse]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - langfuse
+
+- name: "Волна 3: оркестратор LangGraph"
+  hosts: orchestrator
+  gather_facts: true
+  tags: [app, orchestrator]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - orchestrator
+
+- name: "Волна 3: Web UI и TLS"
+  hosts: webui
+  gather_facts: true
+  tags: [app, webui]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - webui
+
+- name: "Волна 6: Gitea"
+  hosts: gitea
+  gather_facts: true
+  tags: [dev, gitea]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - gitea
+
+- name: "Волна 6: песочница"
+  hosts: sandbox
+  gather_facts: true
+  tags: [dev, sandbox]
+  vars_files:
+    - inventories/prod/vars/vault.yml
+  roles:
+    - sandbox

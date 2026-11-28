@@ -1,0 +1,22 @@
+[Unit]
+Description=AI Orchestrator (LangGraph API)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ orchestrator_user }}
+Group={{ orchestrator_user }}
+WorkingDirectory={{ orchestrator_dir }}
+ExecStart=/usr/bin/uvicorn app:app --host 0.0.0.0 --port {{ orchestrator_port }}
+Restart=always
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths={{ orchestrator_dir }}
+
+[Install]
+WantedBy=multi-user.target

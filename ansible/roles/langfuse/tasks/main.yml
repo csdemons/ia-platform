@@ -1,0 +1,33 @@
+---
+- name: Создать каталог Langfuse
+  ansible.builtin.file:
+    path: "{{ langfuse_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Запустить Langfuse
+  community.docker.docker_container:
+    name: langfuse
+    image: "{{ images.langfuse }}"
+    state: started
+    restart_policy: always
+    network_mode: host
+    env:
+      DATABASE_URL: "{{ langfuse_db_url }}"
+      CLICKHOUSE_URL: "http://{{ langfuse_ch_host }}:8123"
+      CLICKHOUSE_USER: "default"
+      CLICKHOUSE_PASSWORD: "{{ langfuse_ch_password }}"
+      CLICKHOUSE_DB: "langfuse"
+      CLICKHOUSE_MIGRATION_URL: "clickhouse://default:{{ langfuse_ch_password }}@{{ langfuse_ch_host }}:9000"
+      REDIS_CONNECTION_STRING: "redis://:{{ langfuse_redis_password }}@{{ langfuse_redis_host }}:6379"
+      NEXTAUTH_SECRET: "{{ langfuse_secret }}"
+      SALT: "{{ langfuse_salt }}"
+      NEXTAUTH_URL: "http://{{ ansible_host }}:{{ langfuse_port }}"
+      TELEMETRY_ENABLED: "false"
+      LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "false"
+
+- name: Дождаться готовности Langfuse
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host }}"
+    port: "{{ langfuse_port }}"
+    timeout: 600

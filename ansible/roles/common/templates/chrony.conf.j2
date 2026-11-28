@@ -1,0 +1,13 @@
+{% if 'mgmt' in group_names %}
+# ai-mgmt-01: локальный источник времени для площадки (закрытый контур)
+local stratum 10
+allow {{ chrony_allow_network }}
+{% else %}
+# Клиент синхронизируется с ai-mgmt-01
+server {{ ntp_server }} iburst
+{% endif %}
+
+driftfile /var/lib/chrony/chrony.drift
+makestep 1.0 3
+rtcsync
+logdir /var/log/chrony

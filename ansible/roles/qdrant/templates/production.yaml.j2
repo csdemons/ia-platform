@@ -1,0 +1,14 @@
+log_level: INFO
+storage:
+  storage_path: /qdrant/storage
+  snapshots_path: /qdrant/snapshots
+service:
+  host: 0.0.0.0
+  http_port: {{ qdrant_http_port }}
+  grpc_port: {{ qdrant_grpc_port }}
+  enable_cors: true
+cluster:
+  enabled: true
+  p2p:
+    port: {{ qdrant_p2p_port }}
+telemetry_disabled: true

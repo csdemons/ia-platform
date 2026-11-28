@@ -1,0 +1,36 @@
+---
+- name: Установить Redis
+  ansible.builtin.apt:
+    name: redis-server
+    state: present
+
+- name: Создать каталог данных
+  ansible.builtin.file:
+    path: "{{ redis_data_dir }}"
+    state: directory
+    owner: redis
+    group: redis
+    mode: "0750"
+
+- name: Настроить Redis
+  ansible.builtin.template:
+    src: redis.conf.j2
+    dest: /etc/redis/redis.conf
+    owner: redis
+    group: redis
+    mode: "0640"
+  notify: restart redis
+
+- name: Запустить Redis
+  ansible.builtin.service:
+    name: redis-server
+    state: started
+    enabled: true
+
+- name: Проверить подключение
+  ansible.builtin.command:
+    cmd: "redis-cli -a {{ redis_password }} ping"
+  register: redis_ping
+  changed_when: false
+  failed_when: redis_ping.stdout | trim != 'PONG'
+  no_log: true

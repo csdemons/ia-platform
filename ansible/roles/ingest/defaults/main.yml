@@ -1,0 +1,8 @@
+---
+ingest_dir: /opt/ingest
+ingest_packages:
+  - tesseract-ocr
+  - tesseract-ocr-rus
+  - poppler-utils
+  - python3
+  - python3-pip

@@ -1,0 +1,29 @@
+---
+- name: Установить зависимости обработки документов
+  ansible.builtin.apt:
+    name: "{{ ingest_packages }}"
+    state: present
+
+- name: Создать каталог ingest
+  ansible.builtin.file:
+    path: "{{ ingest_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Описание конвейера
+  ansible.builtin.copy:
+    dest: "{{ ingest_dir }}/README.txt"
+    mode: "0644"
+    content: |
+      Конвейер обработки документов.
+
+      Порядок:
+      1. Забрать файл из MinIO (бакет documents).
+      2. Определить тип: текстовый слой есть / нужен OCR.
+      3. Извлечь текст (pdfplumber, python-docx) либо OCR (tesseract, язык rus+eng).
+      4. Разбить на смысловые чанки: статья, пункт, раздел.
+      5. Обогатить метаданными: doc_type, effective_date, source_system, classification.
+      6. Векторизовать (bge-m3) и записать в Qdrant (dense + sparse).
+      7. Записать карточку документа в PostgreSQL.
+
+      Воркеры читают задачи из RabbitMQ (очередь ingest).

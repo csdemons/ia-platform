@@ -1,0 +1,26 @@
+---
+- name: Установить Docker
+  ansible.builtin.apt:
+    name: "{{ docker_packages }}"
+    state: present
+
+- name: Создать каталог Docker
+  ansible.builtin.file:
+    path: "{{ docker_data_root }}"
+    state: directory
+    mode: "0710"
+
+- name: Настроить daemon.json
+  ansible.builtin.template:
+    src: daemon.json.j2
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart docker
+
+- name: Запустить Docker
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true

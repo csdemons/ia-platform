@@ -1,0 +1,16 @@
+---
+litellm_port: 4000
+litellm_dir: /opt/litellm
+litellm_master_key: "{{ vault_litellm_master_key | default('sk-CHANGE_ME') }}"
+litellm_salt_key: "{{ vault_litellm_salt_key | default('CHANGE_ME') }}"
+
+litellm_pg_host: "{{ hostvars[groups['postgres'][0]].ansible_host }}"
+litellm_pg_password: "{{ vault_postgres_app_password | default('CHANGE_ME') }}"
+litellm_db_url: "postgresql://ai_app:{{ litellm_pg_password }}@{{ litellm_pg_host }}:5432/ai"
+
+litellm_redis_host: "{{ hostvars[groups['redis'][0]].ansible_host }}"
+litellm_redis_password: "{{ vault_redis_password | default('CHANGE_ME') }}"
+
+litellm_gpu_host: "{{ hostvars[groups['gpu'][0]].ansible_host }}"
+litellm_main_url: "http://{{ litellm_gpu_host }}:8000/v1"
+litellm_code_url: "http://{{ litellm_gpu_host }}:8001/v1"

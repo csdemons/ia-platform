@@ -1,0 +1,30 @@
+model_list:
+  - model_name: deep
+    litellm_params:
+      model: openai/main
+      api_base: {{ litellm_main_url }}
+      api_key: "not-needed"
+
+  - model_name: code
+    litellm_params:
+      model: openai/coder
+      api_base: {{ litellm_code_url }}
+      api_key: "not-needed"
+
+router_settings:
+  fallbacks:
+    - deep: [code]
+    - code: [deep]
+
+litellm_settings:
+  drop_params: true
+  cache: true
+  cache_params:
+    type: redis
+    host: {{ litellm_redis_host }}
+    port: 6379
+    password: {{ litellm_redis_password }}
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL

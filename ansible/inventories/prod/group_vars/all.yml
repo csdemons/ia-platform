@@ -1,0 +1,96 @@
+---
+# Общие переменные платформы
+domain: ai.local
+timezone: Europe/Moscow
+dns_servers:
+  - 10.34.44.10
+ntp_server: 10.34.44.10
+
+# Администраторы (пусто = не создавать; ключи передаются в vars)
+admin_users: []
+
+# Порты, которые открывает common по группам хостов
+service_ports:
+  mgmt:
+    - 22
+    - 53
+    - 123
+    - 8200
+  monitoring:
+    - 9090
+    - 9093
+    - 3000
+    - 3100
+  registry:
+    - 5000
+  mirror:
+    - 80
+  litellm:
+    - 4000
+  orchestrator:
+    - 8000
+  webui:
+    - 80
+    - 443
+  langfuse:
+    - 3000
+  gitea:
+    - 3000
+    - 2222
+  postgres:
+    - 5432
+  redis:
+    - 6379
+  rabbitmq:
+    - 5672
+    - 15672
+  qdrant:
+    - 6333
+    - 6334
+    - 6335
+  clickhouse:
+    - 8123
+    - 9000
+  minio:
+    - 9000
+    - 9001
+  ingest: []
+  sandbox: []
+  gpu:
+    - 8000
+    - 8001
+
+# Базовые пакеты
+common_packages:
+  - ca-certificates
+  - curl
+  - chrony
+  - auditd
+  - nftables
+  - python3
+  - python3-apt
+  - prometheus-node-exporter
+  - jq
+  - unzip
+  - vim-tiny
+
+# Контейнерный рантайм
+docker_log_max_size: 50m
+docker_log_max_file: "5"
+
+# Образы (в закрытом контуре — из внутреннего registry)
+images:
+  minio: registry.ai.local/minio/minio:RELEASE.2025-04-22T22-12-26Z
+  qdrant: registry.ai.local/qdrant/qdrant:v1.13.4
+  clickhouse: registry.ai.local/clickhouse/clickhouse-server:24.8
+  prometheus: registry.ai.local/prom/prometheus:v2.55.1
+  alertmanager: registry.ai.local/prom/alertmanager:v0.27.0
+  grafana: registry.ai.local/grafana/grafana:11.3.1
+  loki: registry.ai.local/grafana/loki:3.2.1
+  litellm: registry.ai.local/berriai/litellm:main-stable
+  langfuse: registry.ai.local/langfuse/langfuse:2
+  gitea: registry.ai.local/gitea/gitea:1.22
+  nginx: registry.ai.local/library/nginx:1.27
+
+# Пути
+data_root: /data

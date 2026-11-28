@@ -1,0 +1,46 @@
+server {
+    listen 80 default_server;
+    server_name {{ webui_server_name }};
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl default_server;
+    server_name {{ webui_server_name }};
+
+    ssl_certificate     {{ webui_cert_dir }}/server.crt;
+    ssl_certificate_key {{ webui_cert_dir }}/server.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_session_cache shared:SSL:10m;
+
+    add_header X-Frame-Options DENY always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+
+    client_max_body_size 50m;
+
+    location /api/ {
+        proxy_pass http://{{ webui_orch_host }}:{{ webui_orch_port }}/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 300s;
+        proxy_buffering off;
+    }
+
+    location /llm/ {
+        proxy_pass http://{{ webui_gateway_host }}:{{ webui_gateway_port }}/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 300s;
+        proxy_buffering off;
+    }
+
+    location / {
+        default_type text/plain;
+        return 200 "AI platform. API: /api/  LLM: /llm/\n";
+    }
+}

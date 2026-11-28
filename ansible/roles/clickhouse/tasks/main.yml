@@ -1,0 +1,41 @@
+---
+- name: Создать каталоги ClickHouse
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0777"
+  loop:
+    - "{{ clickhouse_data_dir }}/data"
+    - "{{ clickhouse_data_dir }}/logs"
+
+- name: Запустить ClickHouse
+  community.docker.docker_container:
+    name: clickhouse
+    image: "{{ images.clickhouse }}"
+    state: started
+    restart_policy: always
+    network_mode: host
+    ulimits:
+      - "nofile:262144:262144"
+    env:
+      CLICKHOUSE_DB: "{{ clickhouse_db }}"
+      CLICKHOUSE_USER: "{{ clickhouse_user }}"
+      CLICKHOUSE_PASSWORD: "{{ clickhouse_password }}"
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - "{{ clickhouse_data_dir }}/data:/var/lib/clickhouse"
+      - "{{ clickhouse_data_dir }}/logs:/var/log/clickhouse-server"
+
+- name: Дождаться готовности ClickHouse
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host }}"
+    port: 8123
+    timeout: 300
+
+- name: Создать базу Langfuse
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:8123/?user={{ clickhouse_user }}&password={{ clickhouse_password }}"
+    method: POST
+    body: "CREATE DATABASE IF NOT EXISTS {{ clickhouse_db }}"
+    status_code: [200]
+  no_log: true

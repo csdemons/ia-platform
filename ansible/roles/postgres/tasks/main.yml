@@ -1,0 +1,134 @@
+---
+- name: Установить PostgreSQL и клиентские библиотеки
+  ansible.builtin.apt:
+    name:
+      - "postgresql-{{ pg_version }}"
+      - "postgresql-contrib-{{ pg_version }}"
+      - python3-psycopg2
+    state: present
+
+- name: Настроить параметры PostgreSQL
+  ansible.builtin.template:
+    src: 10-ai.conf.j2
+    dest: "{{ pg_conf_dir }}/conf.d/10-ai.conf"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  notify: restart postgresql
+
+- name: Настроить pg_hba.conf
+  ansible.builtin.template:
+    src: pg_hba.conf.j2
+    dest: "{{ pg_conf_dir }}/pg_hba.conf"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  notify: restart postgresql
+
+- name: Запустить PostgreSQL
+  ansible.builtin.service:
+    name: "{{ pg_service }}"
+    state: started
+    enabled: true
+
+- name: Создать роль приложения (primary)
+  community.postgresql.postgresql_user:
+    name: "{{ postgres_app_user }}"
+    password: "{{ postgres_app_password }}"
+    role_attr_flags: LOGIN
+    state: present
+  become_user: postgres
+  when: postgres_role == 'primary'
+
+- name: Создать базу приложения (primary)
+  community.postgresql.postgresql_db:
+    name: "{{ postgres_app_db }}"
+    owner: "{{ postgres_app_user }}"
+    state: present
+  become_user: postgres
+  when: postgres_role == 'primary'
+
+- name: Создать роль репликации (primary)
+  community.postgresql.postgresql_user:
+    name: "{{ postgres_replication_user }}"
+    password: "{{ postgres_replication_password }}"
+    role_attr_flags: REPLICATION,LOGIN
+    state: present
+  become_user: postgres
+  when: postgres_role == 'primary'
+
+- name: Дождаться готовности primary перед копированием
+  ansible.builtin.wait_for:
+    host: "{{ hostvars[groups['postgres'][0]].ansible_host }}"
+    port: 5432
+    timeout: 120
+  when: postgres_role == 'replica'
+
+- name: Остановить PostgreSQL на реплике
+  ansible.builtin.service:
+    name: "{{ pg_service }}"
+    state: stopped
+  when: postgres_role == 'replica'
+
+- name: Очистить каталог данных реплики
+  ansible.builtin.file:
+    path: "{{ pg_data_dir }}"
+    state: absent
+  when: postgres_role == 'replica'
+
+- name: Создать каталог данных реплики
+  ansible.builtin.file:
+    path: "{{ pg_data_dir }}"
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: "0700"
+  when: postgres_role == 'replica'
+
+- name: Скопировать базовую резервную копию с primary
+  ansible.builtin.command:
+    argv:
+      - pg_basebackup
+      - -h
+      - "{{ hostvars[groups['postgres'][0]].ansible_host }}"
+      - -D
+      - "{{ pg_data_dir }}"
+      - -U
+      - "{{ postgres_replication_user }}"
+      - -F
+      - t
+      - -X
+      - stream
+      - -R
+      - -P
+  environment:
+    PGPASSWORD: "{{ postgres_replication_password }}"
+  when: postgres_role == 'replica'
+
+- name: Выставить владельца на данные реплики
+  ansible.builtin.file:
+    path: "{{ pg_data_dir }}"
+    state: directory
+    owner: postgres
+    group: postgres
+    recurse: true
+  when: postgres_role == 'replica'
+
+- name: Запустить PostgreSQL на реплике
+  ansible.builtin.service:
+    name: "{{ pg_service }}"
+    state: started
+    enabled: true
+  when: postgres_role == 'replica'
+
+- name: Проверить режим репликации (replica)
+  ansible.builtin.command:
+    cmd: >-
+      psql -tAc "select pg_is_in_recovery()" -U postgres
+  become_user: postgres
+  register: pg_recovery
+  changed_when: false
+  retries: 10
+  delay: 5
+  until: pg_recovery.stdout | trim == 't'
+  when: postgres_role == 'replica'

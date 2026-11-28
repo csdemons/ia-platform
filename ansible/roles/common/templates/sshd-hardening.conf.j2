@@ -1,0 +1,11 @@
+PermitRootLogin no
+PubkeyAuthentication yes
+PasswordAuthentication {{ 'no' if ssh_authorized_keys.stat.exists else 'yes' }}
+KbdInteractiveAuthentication {{ 'no' if ssh_authorized_keys.stat.exists else 'yes' }}
+PermitEmptyPasswords no
+X11Forwarding no
+AllowAgentForwarding no
+AllowTcpForwarding yes
+MaxAuthTries 4
+ClientAliveInterval 300
+ClientAliveCountMax 2

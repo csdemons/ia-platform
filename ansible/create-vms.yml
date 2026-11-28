@@ -1,0 +1,87 @@
+---
+- name: Создание виртуальных машин на VMware
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - inventories/prod/vars/vcenter.yml
+    - inventories/prod/vars/vms.yml
+    - inventories/prod/vars/vault.yml
+
+  tasks:
+    - name: Проверить наличие обязательных переменных
+      ansible.builtin.assert:
+        that:
+          - vcenter_hostname is defined
+          - vcenter_username is defined
+          - vcenter_password is defined
+          - vcenter_template is defined
+          - vms | length > 0
+        fail_msg: "Заполните inventories/prod/vars/vcenter.yml и vms.yml"
+
+    - name: Проверить связь с vCenter
+      community.vmware.vmware_about_info:
+        hostname: "{{ vcenter_hostname }}"
+        username: "{{ vcenter_username }}"
+        password: "{{ vcenter_password }}"
+        validate_certs: "{{ vcenter_validate_certs }}"
+      register: vcenter_about
+      retries: 3
+      delay: 5
+      until: vcenter_about is not failed
+
+    - name: Создать и включить виртуальные машины
+      community.vmware.vmware_guest:
+        hostname: "{{ vcenter_hostname }}"
+        username: "{{ vcenter_username }}"
+        password: "{{ vcenter_password }}"
+        validate_certs: "{{ vcenter_validate_certs }}"
+        datacenter: "{{ vcenter_datacenter }}"
+        cluster: "{{ vcenter_cluster }}"
+        folder: "{{ vcenter_folder }}"
+        name: "{{ item.name }}"
+        template: "{{ vcenter_template }}"
+        guest_id: "{{ vcenter_guest_id }}"
+        state: poweredon
+        hardware:
+          num_cpus: "{{ item.cpu }}"
+          memory_mb: "{{ item.ram_mb }}"
+        disk:
+          - size_gb: "{{ item.disk_gb }}"
+            type: thin
+            datastore: "{{ vcenter_datastore }}"
+        networks:
+          - name: "{{ vlan_portgroups[item.vlan] }}"
+            type: static
+            ip: "{{ item.ip }}"
+            netmask: "{{ vlan_netmask }}"
+            gateway: "{{ vlan_gateways[item.vlan] }}"
+            dns_servers: "{{ dns_servers }}"
+        customization:
+          hostname: "{{ item.name }}"
+          domain: "{{ domain }}"
+          dns_servers: "{{ dns_servers }}"
+          dns_search_domains:
+            - "{{ domain }}"
+        wait_for_ip_address: true
+      loop: "{{ vms }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: vm_create
+
+    - name: Итоговая таблица
+      ansible.builtin.debug:
+        msg: >-
+          Создано/обновлено ВМ: {{ vm_create.results | length }}.
+          Проверьте доступность по SSH: {{ vms | map(attribute='ip') | join(', ') }}
+
+    - name: Дождаться доступности SSH на всех ВМ
+      ansible.builtin.wait_for:
+        host: "{{ item.ip }}"
+        port: 22
+        delay: 10
+        timeout: 600
+      loop: "{{ vms }}"
+      loop_control:
+        label: "{{ item.name }} {{ item.ip }}"
+      failed_when: false

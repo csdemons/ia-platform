@@ -1,0 +1,18 @@
+---
+pg_version: "15"
+pg_conf_dir: "/etc/postgresql/{{ pg_version }}/main"
+pg_data_dir: "/var/lib/postgresql/{{ pg_version }}/main"
+pg_service: postgresql
+
+postgres_app_db: ai
+postgres_app_user: ai_app
+postgres_app_password: "{{ vault_postgres_app_password | default('CHANGE_ME') }}"
+postgres_replication_user: replicator
+postgres_replication_password: "{{ vault_postgres_replication_password | default('CHANGE_ME') }}"
+postgres_allowed_network: "10.34.42.0/24"
+
+pg_shared_buffers: 8GB
+pg_effective_cache_size: 24GB
+pg_work_mem: 64MB
+pg_maintenance_work_mem: 1GB
+pg_max_connections: 200

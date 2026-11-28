@@ -1,0 +1,39 @@
+---
+# Описание создаваемых ВМ: 27 машин + физический GPU-хост (создаётся отдельно)
+vms:
+  # --- VLAN 344: управление ---
+  - {name: ai-mgmt-01,     ip: 10.34.44.10, vlan: 344, cpu: 4,  ram_mb: 8192,  disk_gb: 60}
+  - {name: ai-vault-01,    ip: 10.34.44.11, vlan: 344, cpu: 2,  ram_mb: 8192,  disk_gb: 40}
+  - {name: ai-mon-01,      ip: 10.34.44.12, vlan: 344, cpu: 8,  ram_mb: 32768, disk_gb: 500}
+
+  # --- VLAN 340: AI Control ---
+  - {name: ai-registry-01, ip: 10.34.40.11, vlan: 340, cpu: 4,  ram_mb: 8192,  disk_gb: 500}
+  - {name: ai-mirror-01,   ip: 10.34.40.12, vlan: 340, cpu: 4,  ram_mb: 8192,  disk_gb: 1024}
+  - {name: ai-gateway-01,  ip: 10.34.40.20, vlan: 340, cpu: 4,  ram_mb: 8192,  disk_gb: 40}
+  - {name: ai-orch-01,     ip: 10.34.40.21, vlan: 340, cpu: 8,  ram_mb: 32768, disk_gb: 100}
+  - {name: ai-webui-01,    ip: 10.34.40.22, vlan: 340, cpu: 4,  ram_mb: 8192,  disk_gb: 60}
+  - {name: ai-langfuse-01, ip: 10.34.40.23, vlan: 340, cpu: 4,  ram_mb: 8192,  disk_gb: 60}
+  - {name: ai-git-01,      ip: 10.34.40.24, vlan: 340, cpu: 4,  ram_mb: 8192,  disk_gb: 300}
+
+  # --- VLAN 342: данные ---
+  - {name: ai-pg-01,       ip: 10.34.42.10, vlan: 342, cpu: 8,  ram_mb: 32768, disk_gb: 500}
+  - {name: ai-pg-02,       ip: 10.34.42.11, vlan: 342, cpu: 8,  ram_mb: 32768, disk_gb: 500}
+  - {name: ai-redis-01,    ip: 10.34.42.20, vlan: 342, cpu: 2,  ram_mb: 8192,  disk_gb: 40}
+  - {name: ai-rabbit-01,   ip: 10.34.42.21, vlan: 342, cpu: 4,  ram_mb: 8192,  disk_gb: 100}
+  - {name: ai-qdrant-01,   ip: 10.34.42.30, vlan: 342, cpu: 8,  ram_mb: 32768, disk_gb: 300}
+  - {name: ai-qdrant-02,   ip: 10.34.42.31, vlan: 342, cpu: 8,  ram_mb: 32768, disk_gb: 300}
+  - {name: ai-qdrant-03,   ip: 10.34.42.32, vlan: 342, cpu: 8,  ram_mb: 32768, disk_gb: 300}
+  - {name: ai-ch-01,       ip: 10.34.42.40, vlan: 342, cpu: 8,  ram_mb: 32768, disk_gb: 500}
+
+  # --- VLAN 343: хранение ---
+  - {name: ai-minio-01,    ip: 10.34.43.10, vlan: 343, cpu: 4,  ram_mb: 8192,  disk_gb: 2048}
+  - {name: ai-minio-02,    ip: 10.34.43.11, vlan: 343, cpu: 4,  ram_mb: 8192,  disk_gb: 2048}
+  - {name: ai-minio-03,    ip: 10.34.43.12, vlan: 343, cpu: 4,  ram_mb: 8192,  disk_gb: 2048}
+  - {name: ai-minio-04,    ip: 10.34.43.13, vlan: 343, cpu: 4,  ram_mb: 8192,  disk_gb: 2048}
+
+  # --- VLAN 346: ingest и песочница ---
+  - {name: ai-ingest-01,   ip: 10.34.46.10, vlan: 346, cpu: 8,  ram_mb: 16384, disk_gb: 100}
+  - {name: ai-ocr-01,      ip: 10.34.46.20, vlan: 346, cpu: 16, ram_mb: 32768, disk_gb: 100}
+  - {name: ai-ocr-02,      ip: 10.34.46.21, vlan: 346, cpu: 16, ram_mb: 32768, disk_gb: 100}
+  - {name: ai-sandbox-01,  ip: 10.34.46.30, vlan: 346, cpu: 8,  ram_mb: 16384, disk_gb: 60}
+  - {name: ai-sandbox-02,  ip: 10.34.46.31, vlan: 346, cpu: 8,  ram_mb: 16384, disk_gb: 60}

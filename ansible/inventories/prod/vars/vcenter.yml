@@ -1,0 +1,31 @@
+---
+# Параметры vCenter. Пароль — только из Vault, значение ниже для лаборатории.
+vcenter_hostname: vcsa.ai.local
+vcenter_username: svc-ansible@vsphere.local
+vcenter_password: "{{ vault_vcenter_password | default('CHANGE_ME') }}"
+vcenter_validate_certs: false
+
+vcenter_datacenter: DC1
+vcenter_cluster: CL-AI
+vcenter_folder: /AI
+vcenter_datastore: DS-AI-01
+vcenter_template: tpl-astra-1.8
+vcenter_guest_id: debian12_64Guest
+vlan_netmask: 255.255.255.0
+
+# Соответствие VLAN именам портгрупп на vSwitch
+vlan_portgroups:
+  340: pg-control
+  341: pg-gpu
+  342: pg-data
+  343: pg-storage
+  344: pg-mgmt
+  346: pg-ingest
+
+vlan_gateways:
+  340: 10.34.40.1
+  341: 10.34.41.1
+  342: 10.34.42.1
+  343: 10.34.43.1
+  344: 10.34.44.1
+  346: 10.34.46.1

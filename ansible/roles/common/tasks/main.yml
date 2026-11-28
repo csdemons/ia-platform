@@ -1,0 +1,108 @@
+---
+- name: Обновить кэш пакетов
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  when: common_apt_update | bool
+
+- name: Установить базовые пакеты
+  ansible.builtin.apt:
+    name: "{{ common_packages }}"
+    state: present
+
+- name: Установить часовой пояс
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+- name: Настроить chrony
+  ansible.builtin.template:
+    src: chrony.conf.j2
+    dest: /etc/chrony/chrony.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart chrony
+
+- name: Запустить chrony
+  ansible.builtin.service:
+    name: chrony
+    state: started
+    enabled: true
+
+- name: Создать каталог данных
+  ansible.builtin.file:
+    path: "{{ data_root }}"
+    state: directory
+    mode: "0755"
+
+- name: Проверить ключи ansible-пользователя
+  ansible.builtin.stat:
+    path: "/home/{{ ansible_user }}/.ssh/authorized_keys"
+  register: ssh_authorized_keys
+
+- name: Настроить sshd
+  ansible.builtin.template:
+    src: sshd-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/99-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart sshd
+  when: ssh_hardening | bool
+
+- name: Собрать базовый набор портов
+  ansible.builtin.set_fact:
+    firewall_ports: "{{ [22] + firewall_extra_input_ports }}"
+
+- name: Добавить порты сервисов по группам хоста
+  ansible.builtin.set_fact:
+    firewall_ports: "{{ firewall_ports + service_ports[item] }}"
+  loop: "{{ group_names }}"
+  when:
+    - item in service_ports
+    - (service_ports[item] | length) > 0
+
+- name: Уникализировать порты
+  ansible.builtin.set_fact:
+    firewall_ports: "{{ firewall_ports | unique | sort }}"
+
+- name: Настроить nftables
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    owner: root
+    group: root
+    mode: "0755"
+  notify: reload nftables
+
+- name: Запустить nftables
+  ansible.builtin.service:
+    name: nftables
+    state: started
+    enabled: true
+
+- name: Запустить node_exporter
+  ansible.builtin.service:
+    name: prometheus-node-exporter
+    state: started
+    enabled: true
+
+- name: Правила аудита
+  ansible.builtin.copy:
+    dest: /etc/audit/rules.d/ai.rules
+    owner: root
+    group: root
+    mode: "0640"
+    content: |
+      -w /etc/passwd -p wa -k identity
+      -w /etc/group -p wa -k identity
+      -w /etc/sudoers -p wa -k sudoers
+      -w /etc/ssh/sshd_config -p wa -k sshd
+      -w /etc/nftables.conf -p wa -k firewall
+  notify: reload audit rules
+
+- name: Запустить auditd
+  ansible.builtin.service:
+    name: auditd
+    state: started
+    enabled: true

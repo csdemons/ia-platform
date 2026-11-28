@@ -1,0 +1,5 @@
+---
+clickhouse_db: langfuse
+clickhouse_user: default
+clickhouse_password: "{{ vault_clickhouse_password | default('CHANGE_ME') }}"
+clickhouse_data_dir: "{{ data_root }}/clickhouse"

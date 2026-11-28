@@ -1,0 +1,27 @@
+groups:
+  - name: platform
+    rules:
+      - alert: InstanceDown
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Узел недоступен более 5 минут"
+          description: "Проверьте доступность узла и агента node_exporter."
+
+      - alert: HighLoadAverage
+        expr: node_load1 > 8
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокая средняя нагрузка"
+
+      - alert: DiskFilling
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.15
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Свободно менее 15% на корневом разделе"

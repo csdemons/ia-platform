@@ -1,0 +1,6 @@
+---
+sandbox_user: runner
+sandbox_dir: /opt/sandbox
+sandbox_packages:
+  - docker.io
+  - python3-docker

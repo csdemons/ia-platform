@@ -1,0 +1,4 @@
+---
+# Песочница: исходящие соединения запрещены полностью
+firewall_output_policy: drop
+firewall_extra_input_ports: []

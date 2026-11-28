@@ -1,0 +1,9 @@
+---
+orchestrator_port: 8000
+orchestrator_dir: /opt/orchestrator
+orchestrator_user: ai
+orchestrator_packages:
+  - python3
+  - python3-fastapi
+  - python3-uvicorn
+  - python3-pydantic

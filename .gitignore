@@ -1,0 +1,11 @@
+﻿# Артефакты
+*.zip
+*.log
+__pycache__/
+*.pyc
+.pylibs/
+
+# Секреты
+vault.yml
+ansible/inventories/prod/vars/vault.yml
+

@@ -1,0 +1,24 @@
+bind 127.0.0.1 {{ ansible_host }}
+protected-mode yes
+port {{ redis_port }}
+tcp-backlog 511
+timeout 0
+tcp-keepalive 300
+
+daemonize yes
+supervised systemd
+pidfile /run/redis/redis-server.pid
+loglevel notice
+logfile ""
+
+databases 16
+
+maxmemory {{ redis_maxmemory }}
+maxmemory-policy allkeys-lru
+
+save ""
+appendonly no
+
+requirepass {{ redis_password }}
+
+dir {{ redis_data_dir }}

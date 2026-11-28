@@ -1,0 +1,6 @@
+local   all             postgres                                peer
+local   all             all                                     peer
+host    all             all             127.0.0.1/32            scram-sha-256
+host    all             all             ::1/128                 scram-sha-256
+host    all             all             {{ postgres_allowed_network }}  scram-sha-256
+host    replication     {{ postgres_replication_user }}  {{ postgres_allowed_network }}  scram-sha-256

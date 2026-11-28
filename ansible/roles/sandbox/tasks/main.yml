@@ -1,0 +1,62 @@
+---
+- name: Установить контейнерный рантайм песочницы
+  ansible.builtin.apt:
+    name: "{{ sandbox_packages }}"
+    state: present
+
+- name: Создать пользователя песочницы
+  ansible.builtin.user:
+    name: "{{ sandbox_user }}"
+    shell: /bin/bash
+    create_home: true
+    system: true
+
+- name: Создать каталоги песочницы
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ sandbox_user }}"
+    group: "{{ sandbox_user }}"
+    mode: "0750"
+  loop:
+    - "{{ sandbox_dir }}"
+    - "{{ sandbox_dir }}/work"
+    - "{{ sandbox_dir }}/cache"
+
+- name: Разрешить пользователю запускать контейнеры
+  ansible.builtin.user:
+    name: "{{ sandbox_user }}"
+    groups: docker
+    append: true
+
+- name: Правила песочницы
+  ansible.builtin.copy:
+    dest: "{{ sandbox_dir }}/README.txt"
+    mode: "0644"
+    content: |
+      Песочница исполнения кода.
+
+      Правила:
+      1. Исходящие сетевые соединения запрещены на уровне nftables
+         (см. group_vars/sandbox.yml: firewall_output_policy: drop).
+      2. Контейнеры запускаются только от пользователя {{ sandbox_user }}.
+      3. Для полноценной изоляции замените runtime на gVisor (runsc):
+         - установите runsc из внутреннего зеркала;
+         - добавьте в /etc/docker/daemon.json:
+           "runtimes": {"runsc": {"path": "/usr/local/bin/runsc"}}
+         - запускайте контейнеры с --runtime=runsc.
+      4. Монтирование каталогов хоста запрещено, кроме {{ sandbox_dir }}/work.
+
+- name: Проверить отсутствие выхода в сеть
+  ansible.builtin.command:
+    cmd: getent hosts example.com
+  register: sandbox_egress
+  changed_when: false
+  failed_when: false
+
+- name: Предупредить, если выход в сеть доступен
+  ansible.builtin.debug:
+    msg: >-
+      ВНИМАНИЕ: из песочницы разрешается исходящее соединение.
+      Проверьте firewall_output_policy и правила межсетевого экрана.
+  when: sandbox_egress.rc == 0

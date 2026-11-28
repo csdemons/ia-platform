@@ -1,0 +1,6 @@
+# Секреты не коммитим
+inventories/prod/vars/vault.yml
+*.retry
+*.log
+.pylibs/
+__pycache__/

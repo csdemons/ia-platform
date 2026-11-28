@@ -1,0 +1,8 @@
+---
+firewall_ports: [22]
+firewall_output_policy: accept
+firewall_extra_input_ports: []
+ssh_hardening: true
+chrony_allow_network: "10.34.0.0/16"
+# В закрытом контуре без зеркала пакетов обновление кэша отключить
+common_apt_update: true

@@ -1,0 +1,47 @@
+---
+- name: Создать каталог данных MinIO
+  ansible.builtin.file:
+    path: "{{ minio_data_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Сформировать список томов кластера
+  ansible.builtin.set_fact:
+    minio_volumes: >-
+      {{ groups['minio']
+         | map('extract', hostvars, 'ansible_host')
+         | map('regex_replace', '^(.*)$', 'http://\1/data')
+         | join(' ') }}
+
+- name: Запустить MinIO
+  community.docker.docker_container:
+    name: minio
+    image: "{{ images.minio }}"
+    state: started
+    restart_policy: always
+    network_mode: host
+    command: "server --console-address :9001"
+    env:
+      MINIO_ROOT_USER: "{{ minio_root_user }}"
+      MINIO_ROOT_PASSWORD: "{{ minio_root_password }}"
+      MINIO_VOLUMES: "{{ minio_volumes }}"
+    volumes:
+      - "{{ minio_data_dir }}:/data"
+
+- name: Дождаться готовности MinIO
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host }}"
+    port: 9000
+    timeout: 300
+
+- name: Создать бакеты и включить версионирование
+  community.docker.docker_container_exec:
+    container: minio
+    command: >-
+      /bin/sh -c "mc alias set local http://127.0.0.1:9000
+      {{ minio_root_user }} {{ minio_root_password }} &&
+      mc mb --ignore-existing local/{{ item }} &&
+      mc version enable local/{{ item }}"
+  loop: "{{ minio_buckets }}"
+  when: inventory_hostname == groups['minio'][0]
+  changed_when: false

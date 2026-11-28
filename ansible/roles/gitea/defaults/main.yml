@@ -1,0 +1,5 @@
+---
+gitea_port: 3000
+gitea_ssh_port: 2222
+gitea_data_dir: "{{ data_root }}/gitea"
+gitea_domain: "{{ inventory_hostname }}.{{ domain }}"

@@ -1,0 +1,65 @@
+---
+- name: Установить RabbitMQ и зависимости модулей
+  ansible.builtin.apt:
+    name:
+      - rabbitmq-server
+      - python3-requests
+    state: present
+
+- name: Запустить RabbitMQ
+  ansible.builtin.service:
+    name: rabbitmq-server
+    state: started
+    enabled: true
+
+- name: Включить management plugin
+  community.rabbitmq.rabbitmq_plugin:
+    names: rabbitmq_management
+    state: enabled
+
+- name: Создать vhost
+  community.rabbitmq.rabbitmq_vhost:
+    name: "{{ rabbitmq_vhost }}"
+    state: present
+
+- name: Создать администратора
+  community.rabbitmq.rabbitmq_user:
+    user: "{{ rabbitmq_admin_user }}"
+    password: "{{ rabbitmq_admin_password }}"
+    tags: administrator
+    state: present
+
+- name: Создать пользователя приложения
+  community.rabbitmq.rabbitmq_user:
+    user: "{{ rabbitmq_app_user }}"
+    password: "{{ rabbitmq_app_password }}"
+    tags: ""
+    permissions:
+      - vhost: "{{ rabbitmq_vhost }}"
+        configure_priv: ".*"
+        read_priv: ".*"
+        write_priv: ".*"
+    state: present
+
+- name: Ограничить права администратора своим vhost
+  community.rabbitmq.rabbitmq_user:
+    user: "{{ rabbitmq_admin_user }}"
+    password: "{{ rabbitmq_admin_password }}"
+    tags: administrator
+    permissions:
+      - vhost: "{{ rabbitmq_vhost }}"
+        configure_priv: ".*"
+        read_priv: ".*"
+        write_priv: ".*"
+    state: present
+
+- name: Политика TTL и dead-letter
+  community.rabbitmq.rabbitmq_policy:
+    name: ai-defaults
+    pattern: ".*"
+    vhost: "{{ rabbitmq_vhost }}"
+    tags:
+      max-length: 100000
+      message-ttl: 86400000
+      dead-letter-exchange: dlx
+    state: present

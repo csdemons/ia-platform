@@ -1,0 +1,6 @@
+---
+rabbitmq_admin_user: admin
+rabbitmq_admin_password: "{{ vault_rabbitmq_admin_password | default('CHANGE_ME') }}"
+rabbitmq_app_user: ai_app
+rabbitmq_app_password: "{{ vault_rabbitmq_app_password | default('CHANGE_ME') }}"
+rabbitmq_vhost: ai

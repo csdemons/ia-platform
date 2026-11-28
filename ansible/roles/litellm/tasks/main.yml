@@ -1,0 +1,43 @@
+---
+- name: Создать каталог конфигурации LiteLLM
+  ansible.builtin.file:
+    path: "{{ litellm_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Настроить LiteLLM
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ litellm_dir }}/config.yaml"
+    mode: "0644"
+
+- name: Запустить LiteLLM
+  community.docker.docker_container:
+    name: litellm
+    image: "{{ images.litellm }}"
+    state: started
+    restart_policy: always
+    network_mode: host
+    command: "--config /app/config.yaml --port {{ litellm_port }} --host 0.0.0.0"
+    env:
+      LITELLM_MASTER_KEY: "{{ litellm_master_key }}"
+      LITELLM_SALT_KEY: "{{ litellm_salt_key }}"
+      DATABASE_URL: "{{ litellm_db_url }}"
+      STORE_MODEL_IN_DB: "True"
+    volumes:
+      - "{{ litellm_dir }}/config.yaml:/app/config.yaml:ro"
+
+- name: Дождаться готовности LiteLLM
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host }}"
+    port: "{{ litellm_port }}"
+    timeout: 300
+
+- name: Проверить доступность шлюза
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ litellm_port }}/health/liveliness"
+    status_code: [200]
+  register: litellm_health
+  retries: 20
+  delay: 5
+  until: litellm_health.status == 200
