@@ -41,3 +41,73 @@
   retries: 20
   delay: 5
   until: litellm_health.status == 200
+
+# --- Проверка привязки алиаса и приёмочный тест отката ----------------------
+
+- name: Определить ожидаемый деплоймент для docs-default
+  ansible.builtin.set_fact:
+    litellm_expected_model: >-
+      {{ litellm_model_qwen4 if litellm_docs_default_backend == 'qwen4' else litellm_model_qwen36 }}
+    litellm_expected_api_base: >-
+      {{ litellm_api_base_qwen4 if litellm_docs_default_backend == 'qwen4' else litellm_api_base_qwen36 }}
+
+- name: Запрос через алиас docs-default
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ litellm_port }}/v1/chat/completions"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ litellm_master_key }}"
+    body_format: json
+    body:
+      model: docs-default
+      messages:
+        - role: user
+          content: "Ответь одним словом: работает"
+      max_tokens: 16
+    status_code: [200]
+  register: litellm_alias_chat
+  retries: 10
+  delay: 5
+  until: litellm_alias_chat.status == 200
+  no_log: true
+
+- name: Убедиться, что ответ не пустой
+  ansible.builtin.assert:
+    that:
+      - litellm_alias_chat.json.choices | length > 0
+      - litellm_alias_chat.json.choices[0].message.content | length > 0
+    fail_msg: "Алиас docs-default вернул пустой ответ — деплоймент или модель недоступны"
+    quiet: true
+
+- name: Получить привязки моделей
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ litellm_port }}/model/info"
+    headers:
+      Authorization: "Bearer {{ litellm_master_key }}"
+    status_code: [200]
+  register: litellm_model_info
+  no_log: true
+
+- name: Подтвердить, что docs-default указывает на ожидаемый деплоймент
+  ansible.builtin.assert:
+    that:
+      - >-
+        litellm_model_info.json.data
+        | selectattr('model_name', 'equalto', 'docs-default')
+        | map(attribute='litellm_params.api_base')
+        | list
+        | first
+        | default('')
+        == litellm_expected_api_base
+    fail_msg: >-
+      Алиас docs-default привязан не к тому деплойменту.
+      Ожидался {{ litellm_expected_api_base }}. Откат не применён.
+    quiet: true
+
+- name: Итог проверки алиаса
+  ansible.builtin.debug:
+    msg: >-
+      docs-default → {{ litellm_expected_api_base }}
+      (backend={{ litellm_docs_default_backend }}).
+      Подтвердить фактическую модель по журналу:
+      docker logs litellm | grep docs-default

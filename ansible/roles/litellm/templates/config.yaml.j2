@@ -1,20 +1,50 @@
 model_list:
-  - model_name: deep
+{% if litellm_docs_default_backend == 'qwen4' %}
+  - model_name: docs-default
     litellm_params:
-      model: openai/main
-      api_base: {{ litellm_main_url }}
+      model: openai/{{ litellm_model_qwen4 }}
+      api_base: {{ litellm_api_base_qwen4 }}
+      api_key: "not-needed"
+{% else %}
+  - model_name: docs-default
+    litellm_params:
+      model: openai/{{ litellm_model_qwen36 }}
+      api_base: {{ litellm_api_base_qwen36 }}
+      api_key: "not-needed"
+{% endif %}
+
+  - model_name: docs-heavy
+    litellm_params:
+      model: openai/{{ litellm_model_qwen235 }}
+      api_base: {{ litellm_api_base_qwen235 }}
       api_key: "not-needed"
 
-  - model_name: code
+{% if litellm_code_default_backend == 'qwen4' %}
+  - model_name: code-default
     litellm_params:
-      model: openai/coder
-      api_base: {{ litellm_code_url }}
+      model: openai/{{ litellm_model_qwen4 }}
+      api_base: {{ litellm_api_base_qwen4 }}
+      api_key: "not-needed"
+{% else %}
+  - model_name: code-default
+    litellm_params:
+      model: openai/{{ litellm_model_qwen36 }}
+      api_base: {{ litellm_api_base_qwen36 }}
+      api_key: "not-needed"
+{% endif %}
+
+  - model_name: qwen-local
+    litellm_params:
+      model: openai/{{ litellm_model_qwen36 }}
+      api_base: {{ litellm_api_base_qwen36 }}
       api_key: "not-needed"
 
 router_settings:
   fallbacks:
-    - deep: [code]
-    - code: [deep]
+    - docs-default: [qwen-local]
+    - code-default: [qwen-local]
+  num_retries: 1
+  timeout: 120
 
 litellm_settings:
   drop_params: true

@@ -12,5 +12,20 @@ litellm_redis_host: "{{ hostvars[groups['redis'][0]].ansible_host }}"
 litellm_redis_password: "{{ vault_redis_password | default('CHANGE_ME') }}"
 
 litellm_gpu_host: "{{ hostvars[groups['gpu'][0]].ansible_host }}"
-litellm_main_url: "http://{{ litellm_gpu_host }}:8000/v1"
-litellm_code_url: "http://{{ litellm_gpu_host }}:8001/v1"
+
+# --- Деплойменты -----------------------------------------------------------
+# Идентификатор модели должен совпадать с именем модели в Ollama.
+litellm_model_qwen4: "qwen4:35b-a3b"
+litellm_api_base_qwen4: "http://{{ litellm_gpu_host }}:8002/v1"
+
+litellm_model_qwen36: "qwen3.6:35b-a3b"
+litellm_api_base_qwen36: "http://{{ litellm_gpu_host }}:8001/v1"
+
+litellm_model_qwen235: "qwen3:235b-a22b-thinking-2507-q4_K_M"
+litellm_api_base_qwen235: "http://{{ litellm_gpu_host }}:8000/v1"
+
+# --- Привязка алиасов (точка отката) ---------------------------------------
+# Откат docs-default — смена одной переменной, без правки шаблона:
+#   ansible-playbook site.yml --tags app,litellm -e litellm_docs_default_backend=qwen36
+litellm_docs_default_backend: qwen4     # qwen4 | qwen36
+litellm_code_default_backend: qwen36    # qwen36 | qwen4
