@@ -26,6 +26,7 @@ ORCH_ENV = {
     "ORCH_EMBEDDING_ALIAS": "docs-embedding",
     "ORCH_MIN_SCORE": "0.5",
     "ORCH_OUTPUT_TOKENS": "4096",
+    "ORCH_DEFAULT_CONTEXT_TOKENS": "8192",
     "ORCH_SETUP_SCHEMA": "false",
 }
 
@@ -188,6 +189,22 @@ def create_arguments(item, stage_name, *, env=None, new_config=None):
         options.extend(("--secret", f"{RAG_SECRET},type=env,target=IA_RAG_EMBEDDING_KEY"))
     return [*options, *args]
 
+
+def stage_arguments(item, stage_name, *, env=None):
+    name = item["Name"]
+    original = item["Config"].get("CreateCommand") or []
+    names = []
+    for index, arg in enumerate(original):
+        if arg == "--name" and index + 1 < len(original):
+            names.append(original[index + 1])
+        elif arg.startswith("--name="):
+            names.append(arg.partition("=")[2])
+    staging_prefixes = tuple(f"{name}-{purpose}-" for purpose in ("rag", "qwen4", "context"))
+    if len(names) != 1 or not (names[0] == name or names[0].startswith(staging_prefixes)):
+        raise RuntimeError(f"{name}: unexpected container name in the creation command")
+    # Podman rename changes the current name while CreateCommand keeps the
+    # staging name from the initial creation.
+    return create_arguments({**item, "Name": names[0]}, stage_name, env=env)
 
 def wait_ready():
     http = build_opener(ProxyHandler({}))
