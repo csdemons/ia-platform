@@ -28,7 +28,7 @@ class Settings(BaseModel):
     default_tokenizer: Path
     reserve_tokenizer: Path
     heavy_tokenizer: Path
-    default_context_tokens: int = Field(default=32_768, ge=2_048)
+    default_context_tokens: int = Field(default=8_192, ge=2_048)
     reserve_context_tokens: int = Field(default=32_768, ge=2_048)
     heavy_context_tokens: int = Field(default=16_384, ge=2_048)
     output_tokens: int = Field(default=2_048, ge=128)

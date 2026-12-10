@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 from site_config import GATEWAY
-from apply_published_rag import command, create_arguments, inspect, wait_ready
+from apply_published_rag import command, inspect, stage_arguments, wait_ready
 from check_published_rag import DeploymentMismatch, ORCH, PROXY, load_source, verify
 from inspect_qwen4_route import diagnose
 
@@ -104,22 +104,6 @@ with httpx.Client(base_url=base, headers=headers, trust_env=False, timeout=5) as
 """
 
 
-def stage_arguments(item, stage_name):
-    name = item["Name"]
-    original = item["Config"].get("CreateCommand") or []
-    names = []
-    for index, arg in enumerate(original):
-        if arg == "--name" and index + 1 < len(original):
-            names.append(original[index + 1])
-        elif arg.startswith("--name="):
-            names.append(arg.partition("=")[2])
-    if len(names) != 1 or not (names[0] == name or names[0].startswith(f"{name}-rag-")):
-        raise RuntimeError(f"{name}: unexpected container name in the creation command")
-    # Podman rename changes the current name while CreateCommand keeps the
-    # staging name from the initial creation.
-    return create_arguments({**item, "Name": names[0]}, stage_name)
-
-
 def apply(document, image):
     load_source(document)
     command("secret", "exists", KEY)
@@ -153,7 +137,8 @@ def apply(document, image):
     args[index] = args[index].replace(str(source), str(target), 1)
     args = ["--secret", f"{KEY},type=env,target=IA_QWEN4_GATEWAY_KEY", *args]
 
-    orch_args = stage_arguments(orch, f"{ORCH}-qwen4-{stamp}")
+    orch_args = stage_arguments(orch, f"{ORCH}-qwen4-{stamp}",
+                                env={"ORCH_DEFAULT_CONTEXT_TOKENS": "8192"})
     old_image = {
         os.getenv("ORCH_ACCEPTANCE_BASE_IMAGE"), orch.get("ImageName"), orch["Config"].get("Image"),
         orch["Image"], "sha256:" + orch["Image"].removeprefix("sha256:"),

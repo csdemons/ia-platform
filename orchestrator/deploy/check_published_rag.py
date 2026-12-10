@@ -38,6 +38,7 @@ def preflight():
     names = (
         "ORCH_COLLECTION", "ORCH_EMBEDDING_ALIAS", "ORCH_MIN_SCORE", "ORCH_MIN_MARGIN",
         "ORCH_OUTPUT_TOKENS", "ORCH_SETUP_SCHEMA", "ORCH_TENANT", "ORCH_PRINCIPALS",
+        "ORCH_DEFAULT_CONTEXT_TOKENS", "ORCH_RESERVE_CONTEXT_TOKENS",
     )
     for item in json.loads(podman("container", "inspect", ORCH, PROXY)):
         config = item["Config"]
