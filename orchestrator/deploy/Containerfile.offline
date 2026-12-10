@@ -1,0 +1,4 @@
+ARG ORCH_BASE_IMAGE
+FROM ${ORCH_BASE_IMAGE}
+
+COPY orchestrator /app/orchestrator
